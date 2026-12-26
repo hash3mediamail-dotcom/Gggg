@@ -18,7 +18,7 @@ import {
   Loader2,
   Briefcase,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, resolveMediaUrl } from '../lib/api';
 import { fastUploadFile } from '../lib/fastUpload';
 import { CHANNEL_CATEGORIES, TERMS_AND_RULES_SECTIONS } from '../lib/content';
 import { formatCount, formatRelativeTime } from '../lib/platform';
@@ -380,7 +380,7 @@ export function ChannelsView({
         <div className="relative h-44 sm:h-52 bg-gradient-to-br from-[#072973] via-[#1877F2] to-[#38BDF8] overflow-hidden">
           {activeChannel.cover_url && (
             <img
-              src={activeChannel.cover_url}
+              src={resolveMediaUrl(activeChannel.cover_url)}
               alt={`${activeChannel.name} cover`}
               className="w-full h-full object-cover"
             />
@@ -404,7 +404,7 @@ export function ChannelsView({
             <div className="w-28 h-28 rounded-full bg-white p-1 shadow-md overflow-hidden">
               {activeChannel.icon_url ? (
                 <img
-                  src={activeChannel.icon_url}
+                  src={resolveMediaUrl(activeChannel.icon_url)}
                   alt={activeChannel.name}
                   className="w-full h-full rounded-full object-cover"
                 />
@@ -670,7 +670,7 @@ export function ChannelsView({
                       <div className="p-4 flex items-center gap-2.5">
                         {activeChannel.icon_url ? (
                           <img
-                            src={activeChannel.icon_url}
+                            src={resolveMediaUrl(activeChannel.icon_url)}
                             alt={activeChannel.name}
                             className="w-9 h-9 rounded-full object-cover shrink-0"
                           />
@@ -702,9 +702,9 @@ export function ChannelsView({
                         </p>
                       )}
                       {cp.media_url && cp.media_type === 'video' ? (
-                        <video src={cp.media_url} controls playsInline className="w-full max-h-[420px] bg-black" />
+                        <video src={resolveMediaUrl(cp.media_url)} controls playsInline className="w-full max-h-[420px] bg-black" />
                       ) : cp.media_url ? (
-                        <img src={cp.media_url} alt={cp.body || 'Channel post'} className="w-full max-h-[480px] object-cover" />
+                        <img src={resolveMediaUrl(cp.media_url)} alt={cp.body || 'Channel post'} className="w-full max-h-[480px] object-cover" />
                       ) : null}
                     </article>
                   ))}
@@ -745,7 +745,7 @@ export function ChannelsView({
                   {photoPosts.map((p) => (
                     <img
                       key={p.id}
-                      src={p.media_url!}
+                      src={resolveMediaUrl(p.media_url)}
                       alt={p.body || 'Channel photo'}
                       className="w-full aspect-square object-cover rounded-lg border border-[#E4E6EB]"
                     />
@@ -765,7 +765,7 @@ export function ChannelsView({
               ) : (
                 videoPosts.map((p) => (
                   <div key={p.id} className="bg-white rounded-xl border border-[#E4E6EB] overflow-hidden">
-                    <video src={p.media_url!} controls playsInline className="w-full max-h-[380px] bg-black" />
+                    <video src={resolveMediaUrl(p.media_url)} controls playsInline className="w-full max-h-[380px] bg-black" />
                     {p.body && <p className="p-3 text-sm text-[#050505]">{p.body}</p>}
                   </div>
                 ))
@@ -1056,7 +1056,7 @@ export function ChannelsView({
                 >
                   {c.icon_url ? (
                     <img
-                      src={c.icon_url}
+                      src={resolveMediaUrl(c.icon_url)}
                       alt={c.name}
                       className="w-11 h-11 rounded-full object-cover shrink-0 border border-[#E4E6EB]"
                     />

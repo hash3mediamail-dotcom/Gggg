@@ -10,7 +10,7 @@ import {
   Globe,
   Lock,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, resolveMediaUrl } from '../lib/api';
 import { fastUploadFile } from '../lib/fastUpload';
 import type { MediaType, PostFeedType, PostItem, PostVisibility, Profile } from '../types/hash3';
 import { Avatar } from './Avatar';
@@ -79,7 +79,9 @@ export function CreatePostModal({
     const file = e.target.files?.[0];
     if (!file) return;
     setError('');
-    const kind = file.type.startsWith('video/') ? 'video' : 'photo';
+    const isVideo =
+      file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v|3gp|mkv)$/i.test(file.name);
+    const kind = isVideo ? 'video' : 'photo';
     setUploadedFileName(file.name);
     if (kind === 'video' && mediaType === 'text') setMediaType('video');
     if (kind === 'photo' && mediaType === 'text') setMediaType('photo');
@@ -273,13 +275,13 @@ export function CreatePostModal({
                   <div className="rounded-2xl overflow-hidden bg-black relative">
                     {mediaType === 'photo' ? (
                       <img
-                        src={uploadedMediaUrl}
+                        src={resolveMediaUrl(uploadedMediaUrl)}
                         alt="Upload preview"
                         className="w-full max-h-[380px] object-contain"
                       />
                     ) : (
                       <video
-                        src={uploadedMediaUrl}
+                        src={resolveMediaUrl(uploadedMediaUrl)}
                         controls
                         playsInline
                         className="w-full max-h-[380px] object-contain"

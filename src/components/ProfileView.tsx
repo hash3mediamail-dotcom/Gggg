@@ -1,7 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Wifi, CheckCircle2, Copy, AlertTriangle, ArrowLeft, Camera } from 'lucide-react';
 import type { PostItem, Profile } from '../types/hash3';
-import { apiFetch } from '../lib/api';
+import { apiFetch, resolveMediaUrl } from '../lib/api';
 import { fastUploadFile } from '../lib/fastUpload';
 import { Avatar } from './Avatar';
 import { PostCard } from './PostCard';
@@ -136,7 +136,7 @@ export function ProfileView({
         <div className="relative h-36 sm:h-48 bg-gradient-to-br from-[#1877F2] via-[#0D62E8] to-[#073DA6] overflow-hidden">
           {user.cover_url && (
             <img
-              src={user.cover_url}
+              src={resolveMediaUrl(user.cover_url)}
               alt={`${user.full_name} cover`}
               className="w-full h-full object-cover"
             />

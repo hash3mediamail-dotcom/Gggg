@@ -22,7 +22,7 @@ import {
   Loader2,
   Video,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, resolveMediaUrl } from '../lib/api';
 import { fastUploadFile } from '../lib/fastUpload';
 import { formatCount, formatRelativeTime } from '../lib/platform';
 import type { GroupItem, PageItem, Profile } from '../types/hash3';
@@ -496,13 +496,13 @@ export function PagesGroupsView({
         <div className="relative h-48 sm:h-56 bg-gradient-to-br from-[#0B1B3F] via-[#1877F2] to-[#3B82F6] overflow-hidden">
           {activeGroup.cover_url ? (
             <img
-              src={activeGroup.cover_url}
+              src={resolveMediaUrl(activeGroup.cover_url)}
               alt={`${activeGroup.name} cover`}
               className="w-full h-full object-cover"
             />
           ) : activeGroup.icon_url ? (
             <img
-              src={activeGroup.icon_url}
+              src={resolveMediaUrl(activeGroup.icon_url)}
               alt={activeGroup.name}
               className="w-full h-full object-cover opacity-85"
             />
@@ -836,9 +836,9 @@ export function PagesGroupsView({
                       )}
 
                       {gp.media_url && gp.media_type === 'video' ? (
-                        <video src={gp.media_url} controls playsInline className="w-full max-h-[420px] bg-black" />
+                        <video src={resolveMediaUrl(gp.media_url)} controls playsInline className="w-full max-h-[420px] bg-black" />
                       ) : gp.media_url ? (
-                        <img src={gp.media_url} alt={gp.body || 'Group post'} className="w-full max-h-[480px] object-cover" />
+                        <img src={resolveMediaUrl(gp.media_url)} alt={gp.body || 'Group post'} className="w-full max-h-[480px] object-cover" />
                       ) : null}
 
                       {gp.poll_options && gp.poll_options.length > 0 && (
@@ -888,7 +888,7 @@ export function PagesGroupsView({
               ) : (
                 videoPosts.map((p) => (
                   <div key={p.id} className="bg-white rounded-xl border border-[#E4E6EB] overflow-hidden">
-                    <video src={p.media_url!} controls playsInline className="w-full max-h-[380px] bg-black" />
+                    <video src={resolveMediaUrl(p.media_url)} controls playsInline className="w-full max-h-[380px] bg-black" />
                     {p.body && <p className="p-3 text-sm text-[#050505]">{p.body}</p>}
                   </div>
                 ))
@@ -905,7 +905,7 @@ export function PagesGroupsView({
                   {photoPosts.map((p) => (
                     <img
                       key={p.id}
-                      src={p.media_url!}
+                      src={resolveMediaUrl(p.media_url)}
                       alt={p.body || 'Group photo'}
                       className="w-full aspect-square object-cover rounded-lg border border-[#E4E6EB]"
                     />

@@ -20,7 +20,7 @@ import {
   Download,
   Globe,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, resolveMediaUrl } from '../lib/api';
 import { fastUploadFile } from '../lib/fastUpload';
 import {
   GUIDE_STEPS,
@@ -563,7 +563,7 @@ export function SettingsView({
                 <div className="relative h-24 bg-gradient-to-br from-[#1877F2] via-[#0D62E8] to-[#073DA6]">
                   {user.cover_url && (
                     <img
-                      src={user.cover_url}
+                      src={resolveMediaUrl(user.cover_url)}
                       alt="Cover preview"
                       className="w-full h-full object-cover"
                     />

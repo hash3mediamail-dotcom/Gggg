@@ -11,7 +11,7 @@ import {
   Film,
   Loader2,
 } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, resolveMediaUrl } from '../lib/api';
 import { fastUploadFile } from '../lib/fastUpload';
 import type { Friendship, MessageItem, Profile } from '../types/hash3';
 import { Avatar } from './Avatar';
@@ -313,11 +313,11 @@ export function ChatView({
                           {m.media_type === 'image' && m.media_url && (
                             <button
                               type="button"
-                              onClick={() => setLightboxUrl(m.media_url || null)}
+                              onClick={() => setLightboxUrl(resolveMediaUrl(m.media_url) || null)}
                               className="block w-full mb-1.5 rounded-xl overflow-hidden"
                             >
                               <img
-                                src={m.media_url}
+                                src={resolveMediaUrl(m.media_url)}
                                 alt={m.media_name || 'Shared photo'}
                                 className="max-h-60 w-auto rounded-xl object-cover"
                               />
@@ -326,7 +326,7 @@ export function ChatView({
 
                           {m.media_type === 'video' && m.media_url && (
                             <video
-                              src={m.media_url}
+                              src={resolveMediaUrl(m.media_url)}
                               controls
                               playsInline
                               className="max-h-60 w-full rounded-xl bg-black mb-1.5"
@@ -343,7 +343,7 @@ export function ChatView({
                                 <Music className="w-3.5 h-3.5 shrink-0" />
                                 <span className="truncate">{m.media_name || 'Audio track'}</span>
                               </div>
-                              <audio src={m.media_url} controls className="w-full h-8" />
+                              <audio src={resolveMediaUrl(m.media_url)} controls className="w-full h-8" />
                             </div>
                           )}
 
