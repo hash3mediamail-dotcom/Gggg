@@ -1,5 +1,4 @@
 import {
-  Download,
   UserPlus,
   LogIn,
   Image as ImageIcon,
@@ -9,7 +8,6 @@ import {
   Users,
   Globe,
 } from 'lucide-react';
-import { getApkDownloadUrl } from '../lib/platform';
 import type { SiteConfig } from '../types/hash3';
 import { BrandLogo } from './BrandLogo';
 
@@ -55,11 +53,9 @@ const FEATURE_TILES = [
 ];
 
 export function LandingPage({
-  apkUrlOverride,
   siteConfig,
   onOpenAuth,
 }: LandingPageProps) {
-  const apkUrl = getApkDownloadUrl(apkUrlOverride);
   const primary = siteConfig?.primary_color || '#1877F2';
   const heroSubtitle =
     siteConfig?.hero_subtitle &&
@@ -172,23 +168,6 @@ export function LandingPage({
 
           {/* Stacked Full-Width Action Buttons */}
           <div className="mt-8 w-full space-y-3">
-            <a
-              href={apkUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full min-h-[60px] px-5 py-2.5 rounded-2xl bg-[#27AE60] hover:bg-[#219A54] text-white shadow-[0_10px_22px_rgba(39,174,96,0.28)] flex items-center justify-between gap-3 transition-colors"
-            >
-              <span className="w-6 shrink-0" aria-hidden="true" />
-              <span className="text-center">
-                <span className="block text-[15px] font-bold leading-tight">
-                  Download Android APK
-                </span>
-                <span className="block text-[11px] text-white/90 font-medium mt-0.5">
-                  Get the app for your device
-                </span>
-              </span>
-              <Download className="w-5 h-5 shrink-0" />
-            </a>
 
             <button
               type="button"

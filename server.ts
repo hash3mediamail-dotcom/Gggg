@@ -83,14 +83,19 @@ const aiClient = process.env.GEMINI_API_KEY
   : null;
 
 let firebaseProjectId = '';
+let firebaseOAuthClientId = '';
 try {
   const rawCfg = fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
-  const parsed = JSON.parse(rawCfg) as { projectId?: string };
+  const parsed = JSON.parse(rawCfg) as { projectId?: string; oAuthClientId?: string };
   if (parsed.projectId && parsed.projectId !== 'remixed-project-id') {
     firebaseProjectId = parsed.projectId;
   }
+  if (parsed.oAuthClientId) {
+    firebaseOAuthClientId = parsed.oAuthClientId.trim();
+  }
 } catch {
   firebaseProjectId = '';
+  firebaseOAuthClientId = '';
 }
 
 // verifyIdToken() requires only projectId — no IAM roles needed on Starter Tier projects
@@ -2016,15 +2021,57 @@ async function startServer() {
     const referralCode = String(req.body?.referral_code || '').trim();
     const deviceId = req.body?.device_id;
 
-    if (!firebaseAdminAuth) {
-      return res.status(503).json({ error: 'Firebase Authentication is not configured on the server.' });
-    }
     if (!idToken) {
       return res.status(400).json({ error: 'Missing Google sign-in token.' });
     }
 
     try {
-      const decoded = await firebaseAdminAuth.verifyIdToken(idToken);
+      let decoded: {
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+        picture?: string;
+      } | null = null;
+
+      if (firebaseAdminAuth) {
+        try {
+          decoded = await firebaseAdminAuth.verifyIdToken(idToken);
+        } catch {
+          decoded = null;
+        }
+      }
+
+      // Fallback: verify raw Google Credential Manager ID token (used by native Android APK picker)
+      if (!decoded) {
+        const infoRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+        );
+        if (infoRes.ok) {
+          const info = (await infoRes.json()) as {
+            aud?: string;
+            email?: string;
+            email_verified?: string | boolean;
+            name?: string;
+            picture?: string;
+            exp?: string;
+          };
+          const expSec = Number(info.exp || 0);
+          const audValid = !firebaseOAuthClientId || info.aud === firebaseOAuthClientId;
+          const notExpired = expSec * 1000 > Date.now();
+          if (audValid && notExpired && info.email) {
+            decoded = {
+              email: info.email,
+              email_verified: info.email_verified === true || info.email_verified === 'true',
+              name: info.name,
+              picture: info.picture,
+            };
+          }
+        }
+      }
+
+      if (!decoded) {
+        return res.status(401).json({ error: 'Could not verify Google sign-in token.' });
+      }
       const email = decoded.email?.trim().toLowerCase() || '';
       if (!email || !decoded.email_verified) {
         return res.status(403).json({ error: 'A verified Google email address is required.' });

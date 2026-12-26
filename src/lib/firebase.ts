@@ -1,3 +1,4 @@
+import { registerPlugin } from '@capacitor/core';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   browserLocalPersistence,
@@ -9,6 +10,7 @@ import {
   initializeAuth,
   onAuthStateChanged,
   setPersistence,
+  signInWithCredential,
   signInWithPopup,
   signOut as firebaseSignOut,
   type Auth,
@@ -22,6 +24,19 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { isNativeAndroidApp } from './platform';
+
+interface NativeGoogleAuthPlugin {
+  signIn(options: { serverClientId: string }): Promise<{
+    idToken: string;
+    email?: string;
+    displayName?: string;
+    photoUrl?: string;
+  }>;
+  signOut(): Promise<void>;
+}
+
+const NativeGoogleAuth = registerPlugin<NativeGoogleAuthPlugin>('NativeGoogleAuth');
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
@@ -144,11 +159,27 @@ export async function testConnection(): Promise<void> {
 }
 
 export async function signInWithGooglePopup(): Promise<{
-  firebaseUser: FirebaseUser;
+  firebaseUser: FirebaseUser | null;
   idToken: string;
 }> {
   // Always ensure fast localStorage persistence so Android Chrome IndexedDB won't time out
   await setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+  // Inside the Android APK, launch the native Android Google account chooser directly
+  // so users pick an email already signed into their phone without opening a web page.
+  if (isNativeAndroidApp()) {
+    const nativeRes = await NativeGoogleAuth.signIn({
+      serverClientId: firebaseConfig.oAuthClientId,
+    });
+    try {
+      const credential = GoogleAuthProvider.credential(nativeRes.idToken);
+      const userCred = await signInWithCredential(auth, credential);
+      const fbIdToken = await userCred.user.getIdToken();
+      return { firebaseUser: userCred.user, idToken: fbIdToken };
+    } catch {
+      return { firebaseUser: auth.currentUser, idToken: nativeRes.idToken };
+    }
+  }
 
   try {
     const credential = await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
@@ -198,6 +229,9 @@ export async function getActiveFirebaseIdToken(timeoutMs = 1500): Promise<string
 }
 
 export async function signOutFirebase(): Promise<void> {
+  if (isNativeAndroidApp()) {
+    await NativeGoogleAuth.signOut().catch(() => {});
+  }
   if (auth.currentUser) {
     await firebaseSignOut(auth);
   }

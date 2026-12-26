@@ -13,7 +13,6 @@ import {
   LogOut,
   Shield,
   Bell,
-  Download,
   Radio,
   AlertTriangle,
   Image as ImageIcon,
@@ -33,7 +32,10 @@ import {
 } from './lib/api';
 import { getActiveFirebaseIdToken, signOutFirebase, testConnection } from './lib/firebase';
 import { syncPostToFirestore } from './lib/firestoreSync';
-import { getApkDownloadUrl, isSeededTestUsername, isSuperAdminIdentity } from './lib/platform';
+import {
+  isSeededTestUsername,
+  isSuperAdminIdentity,
+} from './lib/platform';
 import type {
   AnnouncementItem,
   AppView,
@@ -691,7 +693,6 @@ export default function App() {
     );
   }
 
-  const apkUrl = getApkDownloadUrl(apkUrlOverride);
   const inspectedProfile =
     viewedUserId && viewedUserId !== user.id
       ? allUsers.find((u) => u.id === viewedUserId) || user
@@ -906,16 +907,6 @@ export default function App() {
             </button>
           ))}
 
-          <a
-            href={apkUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 mx-1 min-h-[40px] px-4 rounded-lg text-white text-xs font-semibold flex items-center justify-center gap-1.5"
-            style={{ backgroundColor: primary }}
-          >
-            <Download className="w-3.5 h-3.5" />
-            Download Android APK
-          </a>
         </aside>
 
         {/* Center Content Column */}

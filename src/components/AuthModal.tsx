@@ -101,7 +101,15 @@ export function AuthModal({
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
       if (!msg.includes('popup-closed-by-user')) {
-        if (msg.includes('DB_TIMEOUT') || msg.includes('auth/internal-error')) {
+        if (msg.includes('NoCredentialException')) {
+          setError(
+            'No Google account was found on this phone. Add a Google account in Android Settings or sign in below with your email/password.'
+          );
+        } else if (msg.includes('28444') || msg.includes('Developer console')) {
+          setError(
+            'Android Google Sign-In needs the APK SHA-1 fingerprint added in Firebase Console for com.hash3media.app, or sign in below with your email/password.'
+          );
+        } else if (msg.includes('DB_TIMEOUT') || msg.includes('auth/internal-error')) {
           setError(
             'Google Sign-In timed out on this browser. Please close extra tabs or refresh and tap Sign in with Google again, or sign in below with your email/password.'
           );

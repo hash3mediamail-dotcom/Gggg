@@ -5,7 +5,17 @@ export const SUPER_ADMIN_PHONE = '08062410733';
 
 export function isNativeAndroidApp(): boolean {
   try {
-    return Capacitor.isNativePlatform();
+    if ((import.meta.env.VITE_IS_APK as string | undefined) === 'true') return true;
+    if (Capacitor.isNativePlatform()) return true;
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.protocol === 'capacitor:' ||
+        window.location.protocol === 'ionic:' ||
+        (window.location.hostname === 'localhost' && window.location.port === ''))
+    ) {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -15,7 +25,10 @@ export function getApkDownloadUrl(override?: string): string {
   const fromEnv = (import.meta.env.VITE_APK_DOWNLOAD_URL as string | undefined)?.trim();
   if (override && override.startsWith('http')) return override;
   if (fromEnv && fromEnv.startsWith('http') && !fromEnv.includes('OWNER/REPO')) return fromEnv;
-  return fromEnv || 'https://github.com/OWNER/REPO/releases/latest/download/hash3-media.apk';
+  return (
+    fromEnv ||
+    'https://github.com/hash3mediamail-dotcom/Gggg/releases/latest/download/hash3-media.apk'
+  );
 }
 
 export function isSuperAdminIdentity(email?: string | null, phone?: string | null): boolean {

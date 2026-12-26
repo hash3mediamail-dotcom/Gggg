@@ -1,7 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { Download, Wifi, CheckCircle2, Copy, AlertTriangle, ArrowLeft, Camera } from 'lucide-react';
+import { Wifi, CheckCircle2, Copy, AlertTriangle, ArrowLeft, Camera } from 'lucide-react';
 import type { PostItem, Profile } from '../types/hash3';
-import { getApkDownloadUrl } from '../lib/platform';
 import { apiFetch } from '../lib/api';
 import { fastUploadFile } from '../lib/fastUpload';
 import { Avatar } from './Avatar';
@@ -26,7 +25,6 @@ export function ProfileView({
   isOwnProfile = true,
   totalUsers,
   proxyThreshold,
-  apkUrlOverride,
   posts,
   onBack,
   onUserUpdated,
@@ -41,7 +39,6 @@ export function ProfileView({
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const coverInputRef = useRef<HTMLInputElement | null>(null);
 
-  const apkUrl = getApkDownloadUrl(apkUrlOverride);
   const wifiUnlocked = isOwnProfile && totalUsers >= proxyThreshold;
   const userPosts = posts.filter((p) => p.author_id === user.id);
 
@@ -219,17 +216,6 @@ export function ProfileView({
               </div>
             </div>
 
-            {isOwnProfile && (
-              <a
-                href={apkUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[42px] px-4 rounded-lg bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-              >
-                <Download className="w-4 h-4" />
-                Download Android APK
-              </a>
-            )}
           </div>
 
           {user.bio && <p className="mt-4 text-sm text-[#050505] leading-relaxed">{user.bio}</p>}
