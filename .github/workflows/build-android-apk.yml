@@ -1,0 +1,151 @@
+name: Build Hash3 Media Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_APK_DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/latest/download/hash3-media.apk
+      VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://hash3media.ai.studio' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_DIR" ] || [ ! -w "$SDK_DIR" ]; then
+            SDK_DIR="$HOME/android-sdk"
+            mkdir -p "$SDK_DIR"
+          fi
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_DIR/cmdline-tools/bin/sdkmanager" \
+            "/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager"; do
+            if [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+          if [ -z "$SDKMANAGER" ]; then
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdline-tools.zip
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            unzip -q -o /tmp/cmdline-tools.zip -d /tmp/cmdline-extract
+            rm -rf "$SDK_DIR/cmdline-tools/latest"
+            mv /tmp/cmdline-extract/cmdline-tools "$SDK_DIR/cmdline-tools/latest"
+            rm -rf /tmp/cmdline-tools.zip /tmp/cmdline-extract
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "$SDK_DIR/platform-tools" >> "$GITHUB_PATH"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_DIR" "platform-tools"
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Initialize Android platform if missing
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          printf "sdk.dir=%s\n" "$ANDROID_HOME" > android/local.properties
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          COMPILE_SDK="$(node -e 'const fs=require("fs"); const s=fs.existsSync("android/variables.gradle")?fs.readFileSync("android/variables.gradle","utf8"):""; const m=s.match(/compileSdk(?:Version)?\s*=\s*(\d+)/); console.log(m?m[1]:"37");')"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-${COMPILE_SDK}" "build-tools;${COMPILE_SDK}.0.0" || true
+
+      - name: Ensure Android media, camera, and microphone permissions
+        run: |
+          node -e '
+            const fs = require("fs");
+            const file = "android/app/src/main/AndroidManifest.xml";
+            if (!fs.existsSync(file)) process.exit(0);
+            let xml = fs.readFileSync(file, "utf8");
+            const perms = [
+              "android.permission.INTERNET",
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.READ_MEDIA_IMAGES",
+              "android.permission.READ_MEDIA_VIDEO",
+              "android.permission.READ_MEDIA_AUDIO",
+            ];
+            const missing = perms
+              .filter((p) => !xml.includes(p))
+              .map((p) => `    <uses-permission android:name="${p}" />`)
+              .join("\n");
+            if (missing) {
+              xml = xml.replace("<application", `${missing}\n    <application`);
+              fs.writeFileSync(file, xml);
+            }
+          '
+
+      - name: Generate Hash3 Media Android launcher icons
+        run: |
+          sudo apt-get update -y && sudo apt-get install -y librsvg2-bin
+          RES="android/app/src/main/res"
+          for spec in "mdpi:48:108" "hdpi:72:162" "xhdpi:96:216" "xxhdpi:144:324" "xxxhdpi:192:432"; do
+            IFS=':' read -r dens size fg <<< "$spec"
+            mkdir -p "$RES/mipmap-$dens"
+            rsvg-convert -w "$size" -h "$size" public/icon-512.svg -o "$RES/mipmap-$dens/ic_launcher.png"
+            rsvg-convert -w "$size" -h "$size" public/icon-512.svg -o "$RES/mipmap-$dens/ic_launcher_round.png"
+            rsvg-convert -w "$fg" -h "$fg" public/icon-512.svg -o "$RES/mipmap-$dens/ic_launcher_foreground.png"
+          done
+
+      - name: Build Debug APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK output
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk hash3-media.apk
+
+      - name: Upload APK as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hash3-media-apk
+          path: hash3-media.apk
+          retention-days: 30
+
+      - name: Publish APK to Latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Hash3 Media Android APK (Latest)
+          body: |
+            Automated build of **Hash3 Media** for Android.
+            Download `hash3-media.apk` below to install on your Android device.
+          files: hash3-media.apk
+          make_latest: 'true'
